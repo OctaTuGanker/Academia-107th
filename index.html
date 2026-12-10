@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#fbbf24" />
   <link rel="icon" type="image/png" href="assets/bg/photo_22.png" />
 
-  <!-- Open Graph / Discord / WhatsApp Preview Card -->
+  <!-- Open Graph / Discord Preview Card -->
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="107th Tactical Academy" />
   <meta property="og:url" content="https://octatuganker.github.io/Academia-107th/" />
@@ -28,7 +28,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=3" />
+  <link rel="stylesheet" href="css/styles.css?v=4" />
 </head>
 <body>
   <div class="bg-grid" aria-hidden="true"></div>
@@ -244,31 +244,32 @@
   <!-- ==================== RESULT / LICENSE SCREEN ==================== -->
   <section id="screen-result" class="screen" aria-hidden="true">
     <div class="result-shell">
-      <div class="license-card">
-        <div class="license-card__topbar">
-          <span id="license-org" class="license-org">CLUB ATLÉTICO 107th · PRIMER TEST REMATCH</span>
-          <span id="license-serial" class="license-serial">#107-000</span>
+      <div class="license-showcase">
+        <div class="license-preview-wrap">
+          <canvas
+            id="license-canvas"
+            class="license-canvas"
+            width="1200"
+            height="690"
+            aria-label="Carnet Táctico Oficial 107th"
+          ></canvas>
         </div>
 
-        <div class="license-card__hero">
-          <div id="license-avatar-wrap" class="license-avatar"></div>
-          <div class="license-identity">
-            <span class="license-label">TITULAR</span>
-            <h2 id="license-player-name" class="license-name">Jugador</h2>
-            <div id="license-rank-title" class="license-rank">Rango</div>
-            <p id="license-rank-desc" class="license-desc"></p>
-          </div>
-          <div class="license-score-box">
-            <span class="license-score-box__num" id="license-iq-big">100</span>
-            <span class="license-score-box__unit">REMATCH IQ</span>
-            <span class="license-score-box__hits" id="license-hits-text">6 / 8 aciertos</span>
-          </div>
+        <div class="license-share-bar">
+          <button id="btn-copy-result" class="btn btn--primary btn--lg" type="button">
+            🖼️ Copiar imagen para Discord
+          </button>
+          <button id="btn-download-card" class="btn btn--secondary btn--lg" type="button">
+            💾 Descargar PNG
+          </button>
+          <button id="btn-reroll-meme" class="btn btn--ghost" type="button" title="Cambiar el meme de reacción en la tarjeta">
+            🎲 Otro meme
+          </button>
         </div>
+        <div id="copy-toast" class="copy-toast hidden">¡Imagen copiada! Apretá Ctrl+V en Discord para mandarla.</div>
+      </div>
 
-        <div class="license-stamp-row">
-          <div id="license-stamp" class="license-stamp">APROBADO</div>
-        </div>
-
+      <div class="license-card license-details-card">
         <div class="license-columns">
           <div class="license-section">
             <h3>📊 Rendimiento por Rol</h3>
@@ -287,9 +288,6 @@
         </div>
 
         <div class="license-actions">
-          <button id="btn-copy-result" class="btn btn--primary btn--lg" type="button">
-            📋 Copiar resultado para Discord / WhatsApp
-          </button>
           <button id="btn-restart-quiz" class="btn btn--secondary" type="button">
             🔄 Rendir de nuevo
           </button>
@@ -300,7 +298,6 @@
             🎮 Practicar jugadas
           </button>
         </div>
-        <div id="copy-toast" class="copy-toast hidden">¡Copiado al portapapeles! Pegalo en el grupo para descansar a tus amigos.</div>
       </div>
     </div>
   </section>
@@ -487,13 +484,14 @@
   </div>
 
   <!-- Scripts (Classic order + cache busting so GitHub Pages updates immediately) -->
-  <script src="js/sound.js?v=3"></script>
-  <script src="js/avatars.js?v=3"></script>
-  <script src="js/scenarios.js?v=3"></script>
-  <script src="js/scenarios-attack.js?v=3"></script>
-  <script src="js/scenarios-defense.js?v=3"></script>
-  <script src="js/engine.js?v=3"></script>
-  <script src="js/board.js?v=3"></script>
-  <script src="js/app.js?v=3"></script>
+  <script src="js/sound.js?v=4"></script>
+  <script src="js/avatars.js?v=4"></script>
+  <script src="js/scenarios.js?v=4"></script>
+  <script src="js/scenarios-attack.js?v=4"></script>
+  <script src="js/scenarios-defense.js?v=4"></script>
+  <script src="js/engine.js?v=4"></script>
+  <script src="js/license-card.js?v=4"></script>
+  <script src="js/board.js?v=4"></script>
+  <script src="js/app.js?v=4"></script>
 </body>
 </html>

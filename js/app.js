@@ -3,6 +3,7 @@
 
   const avatars = window.RematchAvatars;
   const sound = window.RematchSound;
+  const licenseCard = window.RematchLicenseCard;
 
   const TEST_CATALOG = [
     {
@@ -42,7 +43,10 @@
     // First-attempt official record per scenario.id (for current test run)
     results: {},
     lastOutcome: null,
-    isAnimating: false
+    isAnimating: false,
+    lastLicensePayload: null,
+    currentMemeIndex: -1,
+    currentMemeCount: 1
   };
 
   function getActiveTest() {
@@ -139,19 +143,13 @@
     btnNextScene: document.getElementById('btn-next-scene'),
     btnNextLabel: document.getElementById('btn-next-label'),
 
-    licenseOrg: document.getElementById('license-org'),
-    licenseSerial: document.getElementById('license-serial'),
-    licenseAvatarWrap: document.getElementById('license-avatar-wrap'),
-    licensePlayerName: document.getElementById('license-player-name'),
-    licenseRankTitle: document.getElementById('license-rank-title'),
-    licenseRankDesc: document.getElementById('license-rank-desc'),
-    licenseIqBig: document.getElementById('license-iq-big'),
-    licenseHitsText: document.getElementById('license-hits-text'),
-    licenseStamp: document.getElementById('license-stamp'),
+    licenseCanvas: document.getElementById('license-canvas'),
     licenseRoleBars: document.getElementById('license-role-bars'),
     licenseBadges: document.getElementById('license-badges'),
     licenseHistoryList: document.getElementById('license-history-list'),
     btnCopyResult: document.getElementById('btn-copy-result'),
+    btnDownloadCard: document.getElementById('btn-download-card'),
+    btnRerollMeme: document.getElementById('btn-reroll-meme'),
     btnRestartQuiz: document.getElementById('btn-restart-quiz'),
     btnResultHub: document.getElementById('btn-result-hub'),
     btnResultPicker: document.getElementById('btn-result-picker'),
@@ -813,20 +811,26 @@
     const iq = hits === 0 ? 5 : Math.round((hits / total) * 160);
     const profile = getRankProfile(hits, total);
     const playerName = getActivePlayerName();
+    const serial = `#107-${String(100 + hits * 13 + playerName.length * 7).slice(0, 3)}`;
 
     saveBestScore(activeTest.id, hits, total);
 
-    dom.licenseOrg.textContent = `CLUB ATLÉTICO 107th · ${activeTest.shortName}`;
-    dom.licenseSerial.textContent = `#107-${String(100 + hits * 13 + playerName.length * 7).slice(0, 3)}`;
-    dom.licenseAvatarWrap.innerHTML = avatars.renderStandaloneSVG(state.selectedAvatar, '#fbbf24');
-    dom.licensePlayerName.textContent = `${playerName} · 107th`;
-    dom.licenseRankTitle.textContent = profile.title;
-    dom.licenseRankDesc.textContent = profile.desc;
-    dom.licenseIqBig.textContent = iq;
-    dom.licenseHitsText.textContent = `${hits} / ${total} aciertos`;
-
-    dom.licenseStamp.textContent = profile.stamp;
-    dom.licenseStamp.className = `license-stamp ${profile.stampClass}`;
+    // Renderizar imagen PNG en vivo del Carnet Táctico 107th para Discord
+    state.lastLicensePayload = {
+      testId: activeTest.id,
+      testShortName: activeTest.shortName,
+      serial,
+      playerName,
+      avatarId: state.selectedAvatar,
+      customName: state.customName,
+      rankTitle: profile.title,
+      hits,
+      total,
+      iq,
+      orderedResults
+    };
+    state.currentMemeIndex = -1;
+    renderLicenseCanvas(-1);
 
     // Role breakdown bars
     const byRole = {};
@@ -892,54 +896,72 @@
     else sound.playFail();
   }
 
-  function copyDiscordSummary() {
-    const activeTest = getActiveTest();
-    const scenarios = activeTest.scenarios;
-    const orderedResults = scenarios.map((sc) => state.results[sc.id]);
-    const hits = orderedResults.filter((r) => r && r.verdict === 'good').length;
-    const iq = hits === 0 ? 5 : Math.round((hits / scenarios.length) * 160);
-    const profile = getRankProfile(hits, scenarios.length);
-    const icons = orderedResults.map((r) => (r && r.verdict === 'good' ? '✅' : '💀')).join('');
-    const topBadges = orderedResults
-      .filter((r) => r && r.badgeTag)
-      .slice(0, 4)
-      .map((r) => r.badgeTag.label)
-      .join(' · ');
+  let toastTimer = null;
 
-    const text = [
-      `🪪 **${activeTest.shortName} · 107th**`,
-      `👤 Jugador: **${getActivePlayerName()}**`,
-      `🧠 Rematch IQ: **${iq} IQ** (${hits}/${scenarios.length})`,
-      `🏆 Rango: **${profile.title}** [${profile.stamp}]`,
-      `📋 Jugadas: ${icons}`,
-      topBadges ? `🏷️ Etiquetas: ${topBadges}` : ''
-    ].filter(Boolean).join('\n');
+  function showShareToast(msg, isWarn) {
+    if (!dom.copyToast) return;
+    if (toastTimer) clearTimeout(toastTimer);
+    dom.copyToast.textContent = msg;
+    dom.copyToast.className = 'copy-toast' + (isWarn ? ' copy-toast--warn' : '');
+    toastTimer = setTimeout(() => {
+      dom.copyToast.classList.add('hidden');
+    }, 4200);
+  }
 
-    const showCopied = () => {
-      sound.playSuccess();
-      dom.copyToast.classList.remove('hidden');
-      setTimeout(() => dom.copyToast.classList.add('hidden'), 3200);
-    };
-
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(showCopied).catch(() => fallbackCopy(text, showCopied));
-    } else {
-      fallbackCopy(text, showCopied);
+  async function renderLicenseCanvas(memeIndex) {
+    if (!licenseCard || !dom.licenseCanvas || !state.lastLicensePayload) return;
+    const payload = Object.assign({}, state.lastLicensePayload, { memeIndex });
+    const meta = await licenseCard.render(dom.licenseCanvas, payload);
+    if (meta) {
+      state.currentMemeIndex = meta.memeIndex;
+      state.currentMemeCount = meta.memeCount;
     }
   }
 
-  function fallbackCopy(text, cb) {
-    const ta = document.createElement('textarea');
-    ta.value = text;
-    ta.style.position = 'fixed';
-    ta.style.opacity = '0';
-    document.body.appendChild(ta);
-    ta.select();
+  async function copyDiscordImage() {
+    if (!licenseCard || !dom.licenseCanvas) return;
+    dom.btnCopyResult.disabled = true;
     try {
-      document.execCommand('copy');
-      cb();
-    } catch (_) {}
-    ta.remove();
+      const res = await licenseCard.copyImageToClipboard(dom.licenseCanvas);
+      if (res.ok) {
+        sound.playSuccess();
+        showShareToast('¡Imagen copiada! Apretá Ctrl+V en Discord para mandarla.', false);
+      } else if (res.reason === 'tainted') {
+        sound.playFail();
+        showShareToast('En archivo local el navegador bloquea exportar fotos. Abrí el link web para copiar o descargar el PNG.', true);
+      } else {
+        // Fallback automático a descarga PNG si el navegador no soporta ClipboardItem de imagen
+        const dl = await licenseCard.downloadPNG(dom.licenseCanvas, getActivePlayerName(), state.activeTestId);
+        if (dl.ok) {
+          sound.playSuccess();
+          showShareToast('Tu navegador no dejó copiar la imagen directo: se descargó el PNG para subirlo a Discord.', true);
+        } else {
+          sound.playFail();
+          showShareToast('No se pudo copiar la imagen. Probá con el botón Descargar PNG.', true);
+        }
+      }
+    } finally {
+      dom.btnCopyResult.disabled = false;
+    }
+  }
+
+  async function downloadLicenseImage() {
+    if (!licenseCard || !dom.licenseCanvas) return;
+    const dl = await licenseCard.downloadPNG(dom.licenseCanvas, getActivePlayerName(), state.activeTestId);
+    if (dl.ok) {
+      sound.playSuccess();
+      showShareToast(`PNG descargado (${dl.fileName}). ¡Arrastralo directo a Discord!`, false);
+    } else {
+      sound.playFail();
+      showShareToast('En archivo local el navegador bloquea descargar fotos. Abrí la web online para guardar el PNG.', true);
+    }
+  }
+
+  async function rerollLicenseMeme() {
+    if (!state.lastLicensePayload || state.currentMemeCount <= 1) return;
+    sound.playClick();
+    const nextIdx = (state.currentMemeIndex + 1) % state.currentMemeCount;
+    await renderLicenseCanvas(nextIdx);
   }
 
   /* ==================== SCENE PICKER MODAL ==================== */
@@ -1080,7 +1102,9 @@
       }
     });
 
-    dom.btnCopyResult.addEventListener('click', copyDiscordSummary);
+    dom.btnCopyResult.addEventListener('click', copyDiscordImage);
+    dom.btnDownloadCard.addEventListener('click', downloadLicenseImage);
+    dom.btnRerollMeme.addEventListener('click', rerollLicenseMeme);
 
     dom.btnRestartQuiz.addEventListener('click', () => {
       sound.playWhistle();
