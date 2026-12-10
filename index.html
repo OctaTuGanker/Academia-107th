@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>107th Academy · Tests Tácticos de Rematch</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <!-- ==================== START SCREEN ==================== -->
+  <main id="screen-start" class="screen screen--active">
+    <div id="menu-bg-stage" class="menu-bg-stage" aria-hidden="true"></div>
+    <div class="start-shell">
+      <header class="hero-header">
+        <div class="club-pill">
+          <span class="club-dot"></span>
+          <span>107th TACTICAL ACADEMY · REMATCH</span>
+        </div>
+        <h1 class="hero-title">
+          ACADEMIA TÁCTICA <span class="accent-cyan">107th</span>
+        </h1>
+        <p class="hero-subtitle">
+          Elegí qué examen rendís hoy: decisiones tácticas, pases rasos/pared/volea y posicionamiento sin pelota en cancha con paredes y sin árbitro.
+        </p>
+      </header>
+
+      <section class="hub-card" aria-label="Selector de test">
+        <div class="roster-card__head">
+          <h2>Elegí tu Test</h2>
+          <span class="roster-hint">22 situaciones tácticas en 3 exámenes</span>
+        </div>
+        <div id="test-hub-grid" class="test-hub-grid"></div>
+      </section>
+
+      <section class="roster-card" aria-label="Selector de jugador">
+        <div class="roster-card__head">
+          <h2>¿Quién rinde el examen hoy?</h2>
+          <span class="roster-hint">Aparecerá en tu Licencia 107th final</span>
+        </div>
+        <div id="roster-grid" class="roster-grid"></div>
+        <div class="custom-name-row">
+          <label for="custom-name-input">O escribí tu apodo:</label>
+          <input
+            id="custom-name-input"
+            type="text"
+            maxlength="18"
+            placeholder="Ej: ElBicho107..."
+            autocomplete="off"
+          />
+        </div>
+      </section>
+
+      <div class="start-actions">
+        <button id="btn-start-game" class="btn btn--primary btn--lg" type="button">
+          <span id="btn-start-label">Empezar Primer Test (8 jugadas)</span>
+          <span class="btn-arrow">→</span>
+        </button>
+        <button id="btn-open-picker" class="btn btn--ghost" type="button">
+          Explorar jugadas sueltas
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== GAME SCREEN ==================== -->
+  <section id="screen-game" class="screen" aria-hidden="true">
+    <header class="hud-bar">
+      <div class="hud-left">
+        <button id="btn-back-home" class="icon-btn" type="button" title="Volver al inicio" aria-label="Volver al inicio">
+          ⌂
+        </button>
+        <div class="hud-progress">
+          <span id="hud-scene-counter" class="hud-counter">Jugada 1 / 8</span>
+          <div class="progress-track">
+            <div id="hud-progress-fill" class="progress-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <span id="hud-role-badge" class="badge badge--role">EXTREMO</span>
+        <span id="hud-mode-badge" class="badge badge--mode">🎯 DECISIÓN</span>
+        <span id="hud-valid-badge" class="badge badge--valid">1 jugada pro</span>
+      </div>
+
+      <div class="hud-right">
+        <div class="iq-pill" title="Tu IQ táctico acumulado">
+          <span class="iq-pill__label">IQ</span>
+          <span id="hud-iq-value" class="iq-pill__value">0</span>
+        </div>
+        <button id="btn-toggle-sound" class="icon-btn" type="button" title="Silenciar / activar sonido" aria-label="Sonido">
+          🔊
+        </button>
+        <button id="btn-scene-drawer" class="icon-btn" type="button" title="Cambiar de jugada" aria-label="Lista de jugadas">
+          ☰
+        </button>
+      </div>
+    </header>
+
+    <div class="game-container">
+      <!-- Scenario Brief -->
+      <div class="brief-bar">
+        <div class="brief-bar__text">
+          <h2 id="scene-title" class="scene-title">Cargando jugada...</h2>
+          <p id="scene-prompt" class="scene-prompt"></p>
+        </div>
+        <div id="scene-actor-chip" class="actor-chip"></div>
+      </div>
+
+      <!-- Interactive Top-Down Rematch Pitch -->
+      <div class="pitch-stage" id="pitch-stage">
+        <div id="pitch-banner" class="pitch-banner pitch-banner--hidden"></div>
+        <div id="goal-overlay" class="goal-overlay goal-overlay--hidden"></div>
+
+        <svg
+          id="pitch-svg"
+          class="pitch-svg"
+          viewBox="0 0 1000 620"
+          preserveAspectRatio="xMidYMid meet"
+          role="img"
+          aria-label="Cancha de Rematch vista desde arriba"
+        >
+          <defs id="pitch-defs"></defs>
+          <g id="layer-turf"></g>
+          <g id="layer-zones"></g>
+          <g id="layer-guides"></g>
+          <g id="layer-entities"></g>
+          <g id="layer-fx"></g>
+        </svg>
+
+        <!-- Messenger-style chat bubbles synced to pitch coordinates -->
+        <div id="layer-bubbles" class="bubbles-layer" aria-live="polite"></div>
+
+        <!-- Legend pill in bottom-left corner of pitch -->
+        <div class="pitch-legend">
+          <span class="legend-item"><i class="dot dot--you"></i>Vos</span>
+          <span class="legend-item"><i class="dot dot--ally"></i>107th</span>
+          <span class="legend-item"><i class="dot dot--enemy"></i>Rival</span>
+          <span class="legend-item"><i class="dot dot--wall"></i>Pared activa</span>
+        </div>
+      </div>
+
+      <!-- Controls Dock: Choices OR Drag HUD OR Feedback -->
+      <div class="controls-dock" id="controls-dock">
+        <!-- Multiple Choice Panel -->
+        <div id="panel-choices" class="panel-choices"></div>
+
+        <!-- Drag-to-Pass Panel -->
+        <div id="panel-drag" class="panel-drag hidden">
+          <div class="drag-status">
+            <div class="drag-status__icon" id="drag-mode-icon">⚽</div>
+            <div class="drag-status__text">
+              <strong id="drag-instruction-title">Arrastrá la pelota en la cancha</strong>
+              <span id="drag-instruction-sub">Elegí si pasás raso/pared o por aire de volea, y arrastrá hacia el destino.</span>
+            </div>
+          </div>
+          <div class="drag-controls">
+            <div id="pass-type-toggle" class="pass-type-toggle" role="group" aria-label="Tipo de pase">
+              <button id="btn-pass-ground" class="pass-type-btn pass-type-btn--active" type="button" data-pass-type="ground">
+                ⚽ Raso / Pared
+              </button>
+              <button id="btn-pass-lob" class="pass-type-btn pass-type-btn--lob" type="button" data-pass-type="lob">
+                🏐 Elevado / Volea
+              </button>
+            </div>
+            <div id="drag-live-readout" class="drag-readout">Listo para pasar</div>
+          </div>
+        </div>
+
+        <!-- Post-Play Feedback Panel -->
+        <div id="panel-feedback" class="panel-feedback hidden">
+          <div class="feedback-head">
+            <div class="feedback-verdict-wrap">
+              <span id="feedback-verdict-badge" class="verdict-badge">✅ JUGADA PRO</span>
+              <span id="feedback-explore-tag" class="explore-tag hidden">Modo prueba · Tu puntaje ya quedó guardado</span>
+            </div>
+            <h3 id="feedback-title" class="feedback-title"></h3>
+          </div>
+
+          <div class="feedback-grid">
+            <div class="feedback-box feedback-box--banter">
+              <span class="feedback-box__label">💬 Lo que pasó en el partido</span>
+              <p id="feedback-banter"></p>
+            </div>
+            <div class="feedback-box feedback-box--lesson">
+              <span class="feedback-box__label">🧠 Clave táctica en Rematch</span>
+              <p id="feedback-lesson"></p>
+            </div>
+          </div>
+
+          <div class="feedback-actions">
+            <button id="btn-replay-anim" class="btn btn--secondary" type="button">
+              🔄 Repetir jugada
+            </button>
+            <button id="btn-try-other" class="btn btn--ghost" type="button">
+              🧪 Probar otra opción
+            </button>
+            <button id="btn-next-scene" class="btn btn--primary" type="button">
+              <span id="btn-next-label">Siguiente jugada</span>
+              <span class="btn-arrow">→</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== RESULT / LICENSE SCREEN ==================== -->
+  <section id="screen-result" class="screen" aria-hidden="true">
+    <div class="result-shell">
+      <div class="license-card">
+        <div class="license-card__topbar">
+          <span id="license-org" class="license-org">CLUB ATLÉTICO 107th · PRIMER TEST REMATCH</span>
+          <span id="license-serial" class="license-serial">#107-000</span>
+        </div>
+
+        <div class="license-card__hero">
+          <div id="license-avatar-wrap" class="license-avatar"></div>
+          <div class="license-identity">
+            <span class="license-label">TITULAR</span>
+            <h2 id="license-player-name" class="license-name">Jugador</h2>
+            <div id="license-rank-title" class="license-rank">Rango</div>
+            <p id="license-rank-desc" class="license-desc"></p>
+          </div>
+          <div class="license-score-box">
+            <span class="license-score-box__num" id="license-iq-big">100</span>
+            <span class="license-score-box__unit">REMATCH IQ</span>
+            <span class="license-score-box__hits" id="license-hits-text">6 / 8 aciertos</span>
+          </div>
+        </div>
+
+        <div class="license-stamp-row">
+          <div id="license-stamp" class="license-stamp">APROBADO</div>
+        </div>
+
+        <div class="license-columns">
+          <div class="license-section">
+            <h3>📊 Rendimiento por Rol</h3>
+            <div id="license-role-bars" class="role-bars"></div>
+          </div>
+
+          <div class="license-section">
+            <h3>🏷️ Etiquetas Detectadas</h3>
+            <div id="license-badges" class="detected-badges"></div>
+          </div>
+        </div>
+
+        <div class="license-history">
+          <h3>📋 Resumen jugada por jugada</h3>
+          <div id="license-history-list" class="history-grid"></div>
+        </div>
+
+        <div class="license-actions">
+          <button id="btn-copy-result" class="btn btn--primary btn--lg" type="button">
+            📋 Copiar resultado para Discord / WhatsApp
+          </button>
+          <button id="btn-restart-quiz" class="btn btn--secondary" type="button">
+            🔄 Rendir de nuevo
+          </button>
+          <button id="btn-result-hub" class="btn btn--secondary" type="button">
+            📚 Elegir otro test
+          </button>
+          <button id="btn-result-picker" class="btn btn--ghost" type="button">
+            🎮 Practicar jugadas
+          </button>
+        </div>
+        <div id="copy-toast" class="copy-toast hidden">¡Copiado al portapapeles! Pegalo en el grupo para descansar a tus amigos.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SCENE PICKER MODAL ==================== -->
+  <div id="modal-picker" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-picker-title">
+    <div class="modal__backdrop" data-close-modal></div>
+    <div class="modal__card">
+      <div class="modal__head">
+        <h3 id="modal-picker-title">Primer Test · Selector de Jugadas</h3>
+        <button class="icon-btn" type="button" data-close-modal aria-label="Cerrar">✕</button>
+      </div>
+      <div id="picker-list" class="picker-list"></div>
+    </div>
+  </div>
+
+  <!-- Scripts (Classic order so file:// double-click AND web hosting both work seamlessly) -->
+  <script src="js/sound.js"></script>
+  <script src="js/avatars.js"></script>
+  <script src="js/scenarios.js"></script>
+  <script src="js/scenarios-attack.js"></script>
+  <script src="js/scenarios-defense.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
