@@ -60,6 +60,10 @@
           <span id="btn-start-label">Empezar Primer Test (8 jugadas)</span>
           <span class="btn-arrow">→</span>
         </button>
+        <button id="btn-open-board" class="btn btn--secondary btn--lg" type="button">
+          <span>📋 Pizarra Táctica</span>
+          <span id="start-board-count" class="mini-pill hidden">0</span>
+        </button>
         <button id="btn-open-picker" class="btn btn--ghost" type="button">
           Explorar jugadas sueltas
         </button>
@@ -109,12 +113,18 @@
           <h2 id="scene-title" class="scene-title">Cargando jugada...</h2>
           <p id="scene-prompt" class="scene-prompt"></p>
         </div>
-        <div id="scene-actor-chip" class="actor-chip"></div>
+        <div class="brief-bar__right">
+          <button id="btn-rewatch-intro" class="btn btn--ghost btn--sm" type="button" title="Volver a ver la cinemática de entrada">
+            🎬 Ver intro
+          </button>
+          <div id="scene-actor-chip" class="actor-chip"></div>
+        </div>
       </div>
 
       <!-- Interactive Top-Down Rematch Pitch -->
       <div class="pitch-stage" id="pitch-stage">
         <div id="pitch-banner" class="pitch-banner pitch-banner--hidden"></div>
+        <button id="btn-skip-intro" class="skip-intro-btn hidden" type="button">⏭ Saltar intro</button>
         <div id="goal-overlay" class="goal-overlay goal-overlay--hidden"></div>
 
         <svg
@@ -274,6 +284,175 @@
     </div>
   </section>
 
+  <!-- ==================== TACTICAL BOARD (PIZARRA TÁCTICA 107th) ==================== -->
+  <section id="screen-board" class="screen" aria-hidden="true">
+    <header class="hud-bar hud-bar--board">
+      <div class="hud-left board-name-wrap">
+        <button id="btn-board-home" class="icon-btn" type="button" title="Volver al inicio" aria-label="Volver al inicio">
+          ⌂
+        </button>
+        <input
+          id="board-play-name"
+          class="board-name-input"
+          type="text"
+          maxlength="40"
+          value="Jugada 107th"
+          placeholder="Nombre de la jugada..."
+          autocomplete="off"
+        />
+        <span id="board-save-status" class="save-status save-status--unsaved">Sin guardar en caché</span>
+      </div>
+
+      <div class="hud-right">
+        <button id="btn-board-save" class="btn btn--primary btn--sm" type="button" title="Guardar esta secuencia en la caché de tu navegador">
+          💾 Guardar
+        </button>
+        <button id="btn-board-saved-list" class="btn btn--secondary btn--sm" type="button">
+          📂 Guardadas (<span id="board-saved-count">0</span>)
+        </button>
+        <button id="btn-board-share" class="btn btn--ghost btn--sm" type="button" title="Exportar o importar jugada para compartir por Discord">
+          🔗 Código
+        </button>
+      </div>
+    </header>
+
+    <div class="game-container board-container">
+      <!-- Tools Row -->
+      <div class="board-toolbar">
+        <div class="board-tool-group" role="group" aria-label="Herramientas de pizarra">
+          <button class="tool-btn tool-btn--active" type="button" data-board-tool="move">✋ Mover</button>
+          <button class="tool-btn" type="button" data-board-tool="pass">↗ Pase</button>
+          <button class="tool-btn" type="button" data-board-tool="run">〰 Desmarque</button>
+          <button class="tool-btn" type="button" data-board-tool="threat">⚡ Rival</button>
+          <button class="tool-btn" type="button" data-board-tool="zone">⭕ Zona</button>
+        </div>
+
+        <div class="board-tool-group">
+          <button id="btn-board-undo" class="tool-btn" type="button" title="Deshacer último dibujo">↩ Deshacer</button>
+          <button id="btn-board-clear-draw" class="tool-btn" type="button" title="Borrar dibujos de esta escena">🧹 Limpiar dibujos</button>
+          <select id="board-formation-select" class="board-select" aria-label="Cargar formación rápida">
+            <option value="">📐 Formación...</option>
+            <option value="2-1-2">2-1-2 Ofensiva</option>
+            <option value="1-3-1">1-3-1 Rombo</option>
+            <option value="2-2-1">2-2-1 Equilibrada</option>
+            <option value="kickoff">Saque inicial</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Interactive Board Pitch -->
+      <div class="pitch-stage pitch-stage--board" id="board-pitch-stage">
+        <div id="board-banner" class="pitch-banner">✋ Arrastrá jugadores o la pelota · Doble clic en un jugador para cambiarlo</div>
+        <svg
+          id="board-svg"
+          class="pitch-svg"
+          viewBox="0 0 1000 620"
+          preserveAspectRatio="xMidYMid meet"
+          role="img"
+          aria-label="Pizarra táctica interactiva de Rematch"
+        >
+          <defs id="board-defs"></defs>
+          <g id="board-layer-turf"></g>
+          <g id="board-layer-draw"></g>
+          <g id="board-layer-entities"></g>
+          <g id="board-layer-preview"></g>
+        </svg>
+        <div id="board-slide-caption" class="board-slide-caption hidden"></div>
+      </div>
+
+      <!-- Slides / Storyboard Dock -->
+      <div class="board-slides-dock">
+        <div class="board-slides-controls">
+          <div class="board-transport">
+            <button id="btn-slide-prev" class="icon-btn" type="button" title="Escena anterior">◀</button>
+            <button id="btn-board-play" class="btn btn--primary btn--sm" type="button">▶ Reproducir</button>
+            <button id="btn-slide-next" class="icon-btn" type="button" title="Siguiente escena">▶</button>
+            <button id="btn-board-speed" class="tool-btn" type="button" title="Velocidad de reproducción">1x</button>
+          </div>
+
+          <input
+            id="board-slide-note"
+            class="board-note-input"
+            type="text"
+            maxlength="65"
+            placeholder="Nota de esta escena (ej: Paso 1 - Salida / Opción B si presionan)..."
+            autocomplete="off"
+          />
+
+          <div class="board-slide-actions">
+            <button id="btn-slide-add" class="btn btn--secondary btn--sm" type="button" title="Crear la siguiente escena manteniendo las posiciones actuales">
+              + Siguiente escena
+            </button>
+            <button id="btn-slide-branch" class="btn btn--ghost btn--sm" type="button" title="Duplicar esta escena con sus dibujos para mostrar otra posibilidad">
+              🌿 Variante
+            </button>
+            <button id="btn-slide-delete" class="icon-btn icon-btn--danger" type="button" title="Eliminar esta escena">
+              🗑
+            </button>
+          </div>
+        </div>
+
+        <div id="board-slides-strip" class="board-slides-strip"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== BOARD SAVED PLAYS MODAL ==================== -->
+  <div id="modal-board-saved" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-saved-title">
+    <div class="modal__backdrop" data-close-modal></div>
+    <div class="modal__card">
+      <div class="modal__head">
+        <h3 id="modal-saved-title">Jugadas guardadas en caché</h3>
+        <button class="icon-btn" type="button" data-close-modal aria-label="Cerrar">✕</button>
+      </div>
+      <p class="modal__sub">Solo se guardan las pizarras en las que tocás <strong>Guardar</strong>. Quedan guardadas en este navegador para reverlas cuando vuelvas.</p>
+      <div class="saved-top-actions">
+        <button id="btn-board-new-blank" class="btn btn--secondary btn--sm" type="button">+ Nueva pizarra en blanco</button>
+      </div>
+      <div id="board-saved-list" class="picker-list"></div>
+    </div>
+  </div>
+
+  <!-- ==================== BOARD SWAP PLAYER MODAL ==================== -->
+  <div id="modal-board-player" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-player-title">
+    <div class="modal__backdrop" data-close-modal></div>
+    <div class="modal__card">
+      <div class="modal__head">
+        <h3 id="modal-player-title">Editar jugador en pizarra</h3>
+        <button class="icon-btn" type="button" data-close-modal aria-label="Cerrar">✕</button>
+      </div>
+      <div class="player-edit-row">
+        <input id="board-player-name-input" class="board-name-input" type="text" maxlength="16" placeholder="Nombre del jugador" />
+        <label class="gk-toggle-label">
+          <input id="board-player-gk-check" type="checkbox" />
+          <span>🧤 Arquero</span>
+        </label>
+      </div>
+      <div id="board-avatar-picker" class="board-avatar-grid"></div>
+      <div class="modal__foot">
+        <button id="btn-board-player-apply" class="btn btn--primary btn--sm" type="button">Aplicar cambios</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== BOARD SHARE / IMPORT CODE MODAL ==================== -->
+  <div id="modal-board-share" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-share-title">
+    <div class="modal__backdrop" data-close-modal></div>
+    <div class="modal__card">
+      <div class="modal__head">
+        <h3 id="modal-share-title">Compartir o importar jugada</h3>
+        <button class="icon-btn" type="button" data-close-modal aria-label="Cerrar">✕</button>
+      </div>
+      <p class="modal__sub">Copiá el código de tu jugada para mandárselo a alguien por Discord, o pegá un código recibido para cargarla.</p>
+      <textarea id="board-share-code" class="board-share-textarea" rows="4" placeholder="Pegá acá el código de una jugada..."></textarea>
+      <div class="modal__foot">
+        <button id="btn-board-copy-code" class="btn btn--primary btn--sm" type="button">📋 Copiar código actual</button>
+        <button id="btn-board-import-code" class="btn btn--secondary btn--sm" type="button">📥 Importar código</button>
+      </div>
+      <div id="board-share-msg" class="copy-toast hidden"></div>
+    </div>
+  </div>
+
   <!-- ==================== SCENE PICKER MODAL ==================== -->
   <div id="modal-picker" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-picker-title">
     <div class="modal__backdrop" data-close-modal></div>
@@ -293,6 +472,7 @@
   <script src="js/scenarios-attack.js"></script>
   <script src="js/scenarios-defense.js"></script>
   <script src="js/engine.js"></script>
+  <script src="js/board.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

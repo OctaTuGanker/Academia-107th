@@ -87,6 +87,8 @@
 
       this.rafId = null;
       this.animPlaying = false;
+      this.introPlaying = false;
+      this.introCompleteCb = null;
       this.bubbleTimers = [];
       this.lagTimer = null;
 
@@ -632,6 +634,227 @@
       }, 950);
     }
 
+    /* ==================== INTRO CINEMATIC (PRE-FREEZE) ==================== */
+    buildIntroTimeline(scenario) {
+      const custom = scenario.intro || null;
+      const duration = custom && custom.duration ? custom.duration : 1.55;
+      const tracks = {};
+      const events = custom && custom.events ? custom.events.slice() : [];
+
+      if (custom && custom.tracks) {
+        Object.keys(custom.tracks).forEach((k) => {
+          tracks[k] = custom.tracks[k];
+        });
+      }
+
+      // If ball has no explicit custom intro track, generate a natural build-up pass or carry
+      if (!tracks.ball) {
+        const bx = scenario.ball.x;
+        const by = scenario.ball.y;
+        // Find player closest to ball (holder at freeze moment)
+        let holder = null;
+        let bestD = 9999;
+        scenario.players.forEach((p) => {
+          const d = Math.hypot(p.x - bx, p.y - by);
+          if (d < bestD) {
+            bestD = d;
+            holder = p;
+          }
+        });
+
+        if (holder && bestD < 58) {
+          // Look for a teammate in reasonable passing range to feed the ball in
+          let passer = null;
+          let passDist = 9999;
+          scenario.players.forEach((p) => {
+            if (p.id === holder.id || p.team !== holder.team) return;
+            const d = Math.hypot(p.x - holder.x, p.y - holder.y);
+            if (d >= 115 && d <= 390 && d < passDist) {
+              passDist = d;
+              passer = p;
+            }
+          });
+
+          if (passer && !tracks[passer.id]) {
+            const pStartX = clamp(passer.x + (passer.team === 'ally' ? -34 : 34), PITCH.LEFT + 32, PITCH.RIGHT - 32);
+            const pStartY = clamp(passer.y + (passer.y < 310 ? 18 : -18), PITCH.TOP + 32, PITCH.BOTTOM - 32);
+            tracks[passer.id] = [
+              { t: 0, x: pStartX, y: pStartY },
+              { t: duration * 0.45, x: passer.x, y: passer.y },
+              { t: duration, x: passer.x, y: passer.y }
+            ];
+            tracks.ball = [
+              { t: 0, x: pStartX + (passer.team === 'ally' ? 12 : -12), y: pStartY, z: 0 },
+              { t: duration * 0.32, x: passer.x + (passer.team === 'ally' ? 12 : -12), y: passer.y, z: 0 },
+              { t: duration * 0.96, x: bx, y: by, z: 0 }
+            ];
+            events.push({ t: duration * 0.33, type: 'kick', x: passer.x, y: passer.y });
+          } else {
+            // Holder dribbles smoothly into the freeze spot
+            const dir = holder.team === 'ally' ? -1 : 1;
+            const hStartX = clamp(holder.x + dir * 82, PITCH.LEFT + 32, PITCH.RIGHT - 32);
+            const hStartY = clamp(holder.y + (holder.y > 310 ? 28 : -28), PITCH.TOP + 32, PITCH.BOTTOM - 32);
+            const bOffX = bx - holder.x;
+            const bOffY = by - holder.y;
+            if (!tracks[holder.id]) {
+              tracks[holder.id] = [
+                { t: 0, x: hStartX, y: hStartY },
+                { t: duration, x: holder.x, y: holder.y }
+              ];
+            }
+            tracks.ball = [
+              { t: 0, x: clamp(hStartX + bOffX, PITCH.LEFT + 22, PITCH.RIGHT - 22), y: clamp(hStartY + bOffY, PITCH.TOP + 22, PITCH.BOTTOM - 22), z: 0 },
+              { t: duration, x: bx, y: by, z: 0 }
+            ];
+            events.push({ t: duration * 0.4, type: 'dribble', x: (hStartX + bx) / 2, y: (hStartY + by) / 2 });
+          }
+        } else {
+          // Loose ball rolling/arcing into position
+          const startX = clamp(bx + (bx > 500 ? -120 : 120), PITCH.LEFT + 30, PITCH.RIGHT - 30);
+          const startY = clamp(by + (by > 310 ? -65 : 65), PITCH.TOP + 30, PITCH.BOTTOM - 30);
+          tracks.ball = [
+            { t: 0, x: startX, y: startY, z: 0.45 },
+            { t: duration, x: bx, y: by, z: 0 }
+          ];
+        }
+      }
+
+      // Give every player without an explicit intro track an organic approach run arriving cleanly at (p.x, p.y)
+      scenario.players.forEach((p, idx) => {
+        if (tracks[p.id]) return;
+        if (p.isGK) {
+          const gy = clamp(p.y + (idx % 2 === 0 ? -20 : 20), PITCH.GOAL_TOP + 22, PITCH.GOAL_BOTTOM - 22);
+          tracks[p.id] = [
+            { t: 0, x: p.x, y: gy },
+            { t: duration, x: p.x, y: p.y }
+          ];
+          return;
+        }
+        // Deterministic organic offset so every player glides into their exact tactical snapshot spot
+        const seed = (idx + 1) * 2.13;
+        const baseDx = p.team === 'ally' ? -52 : 52;
+        const offX = baseDx + Math.sin(seed) * 28;
+        const offY = Math.cos(seed * 1.3) * 42;
+        const sx = clamp(p.x + offX, PITCH.LEFT + 28, PITCH.RIGHT - 28);
+        const sy = clamp(p.y + offY, PITCH.TOP + 28, PITCH.BOTTOM - 28);
+        tracks[p.id] = [
+          { t: 0, x: sx, y: sy },
+          { t: duration, x: p.x, y: p.y }
+        ];
+      });
+
+      return { duration, tracks, events };
+    }
+
+    playIntroCinematic(onComplete) {
+      if (!this.scenario) {
+        if (onComplete) onComplete();
+        return;
+      }
+      this.stopAnimation();
+      this.clearBubbles();
+      this.hideGoalOverlay();
+      this.clearPostDiagram();
+      this.layerFx.innerHTML = '';
+      this.ballTrail = [];
+      if (this.trailPolyline) this.trailPolyline.setAttribute('points', '');
+      this.setInteractionMode('none');
+
+      const intro = this.buildIntroTimeline(this.scenario);
+      this.animPlaying = true;
+      this.introPlaying = true;
+      this.introCompleteCb = onComplete || null;
+
+      const startTime = performance.now();
+      const fired = new Set();
+
+      const step = (now) => {
+        if (!this.introPlaying) return;
+        const elapsed = (now - startTime) / 1000;
+
+        Object.keys(intro.tracks).forEach((key) => {
+          const sample = sampleTrack(intro.tracks[key], elapsed, key === 'ball');
+          if (!sample) return;
+          if (key === 'ball') {
+            this.ballState = sample;
+            const last = this.ballTrail[this.ballTrail.length - 1];
+            const liftY = sample.y - (sample.z || 0) * 36;
+            if (!last || Math.hypot(last[0] - sample.x, last[1] - liftY) > 10) {
+              this.ballTrail.push([sample.x, liftY]);
+              if (this.ballTrail.length > 26) this.ballTrail.shift();
+              if (this.trailPolyline) {
+                this.trailPolyline.setAttribute(
+                  'points',
+                  this.ballTrail.map((pt) => `${pt[0].toFixed(1)},${pt[1].toFixed(1)}`).join(' ')
+                );
+              }
+            }
+          } else if (this.entityState[key]) {
+            this.entityState[key].x = sample.x;
+            this.entityState[key].y = sample.y;
+          }
+        });
+
+        this.syncEntityDOM();
+
+        (intro.events || []).forEach((ev, idx) => {
+          if (!fired.has(idx) && elapsed >= ev.t) {
+            fired.add(idx);
+            this.triggerEvent(ev);
+          }
+        });
+
+        if (elapsed < intro.duration) {
+          this.rafId = requestAnimationFrame(step);
+        } else {
+          this.finishIntro(false);
+        }
+      };
+
+      this.rafId = requestAnimationFrame(step);
+    }
+
+    finishIntro(skipped) {
+      if (!this.introPlaying) return;
+      const cb = this.introCompleteCb;
+      this.introPlaying = false;
+      this.introCompleteCb = null;
+      this.animPlaying = false;
+      if (this.rafId) {
+        cancelAnimationFrame(this.rafId);
+        this.rafId = null;
+      }
+
+      // Snap cleanly to exact scenario snapshot positions
+      if (this.scenario) {
+        this.scenario.players.forEach((p) => {
+          this.entityState[p.id] = { x: p.x, y: p.y, z: 0, meta: p };
+        });
+        this.ballState = { x: this.scenario.ball.x, y: this.scenario.ball.y, z: 0 };
+        this.ballTrail = [];
+        if (this.trailPolyline) this.trailPolyline.setAttribute('points', '');
+        this.syncEntityDOM();
+
+        // Crisp freeze-frame focus ring on the controlled player
+        if (!skipped) {
+          const actor = this.entityState[this.scenario.actorId];
+          if (actor) this.spawnRing(actor.x, actor.y, '#fbbf24', 44);
+        } else {
+          this.clearBubbles();
+        }
+
+        if (this.scenario.mode === 'drag') this.setInteractionMode('drag');
+        else if (this.scenario.mode === 'position') this.setInteractionMode('position');
+        else this.setInteractionMode('none');
+      }
+
+      if (cb) cb();
+    }
+
+    skipIntro() {
+      this.finishIntro(true);
+    }
+
     /* ==================== ANIMATION ENGINE ==================== */
     updateAmbientPlayers(dt, elapsed, scriptedIds, initialPos, ballStart) {
       if (!this.scenario || dt <= 0) return;
@@ -926,6 +1149,8 @@
 
     stopAnimation() {
       this.animPlaying = false;
+      this.introPlaying = false;
+      this.introCompleteCb = null;
       if (this.rafId) {
         cancelAnimationFrame(this.rafId);
         this.rafId = null;
@@ -955,6 +1180,9 @@
         case 'dribble':
           snd.playDribble();
           this.spawnRing(ev.x, ev.y, '#c084fc', 24);
+          break;
+        case 'whistle':
+          snd.playWhistle();
           break;
         case 'goal':
           snd.playGoal();

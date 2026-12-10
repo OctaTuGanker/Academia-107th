@@ -78,6 +78,7 @@
     screenStart: document.getElementById('screen-start'),
     screenGame: document.getElementById('screen-game'),
     screenResult: document.getElementById('screen-result'),
+    screenBoard: document.getElementById('screen-board'),
     menuBgStage: document.getElementById('menu-bg-stage'),
 
     testHubGrid: document.getElementById('test-hub-grid'),
@@ -85,6 +86,8 @@
     customNameInput: document.getElementById('custom-name-input'),
     btnStartGame: document.getElementById('btn-start-game'),
     btnStartLabel: document.getElementById('btn-start-label'),
+    btnOpenBoard: document.getElementById('btn-open-board'),
+    startBoardCount: document.getElementById('start-board-count'),
     btnOpenPicker: document.getElementById('btn-open-picker'),
 
     btnBackHome: document.getElementById('btn-back-home'),
@@ -100,6 +103,8 @@
     sceneTitle: document.getElementById('scene-title'),
     scenePrompt: document.getElementById('scene-prompt'),
     sceneActorChip: document.getElementById('scene-actor-chip'),
+    btnRewatchIntro: document.getElementById('btn-rewatch-intro'),
+    btnSkipIntro: document.getElementById('btn-skip-intro'),
 
     pitchStage: document.getElementById('pitch-stage'),
     pitchBanner: document.getElementById('pitch-banner'),
@@ -158,6 +163,7 @@
   };
 
   let engine = null;
+  let tacticalBoard = null;
 
   /* ==================== ANIMATED 107th MENU BACKDROP ==================== */
   // Soporta .jpg, .png, .webp y .gif animados directamente
@@ -377,7 +383,8 @@
     const map = {
       start: dom.screenStart,
       game: dom.screenGame,
-      result: dom.screenResult
+      result: dom.screenResult,
+      board: dom.screenBoard
     };
     Object.keys(map).forEach((k) => {
       const active = k === name;
@@ -387,6 +394,7 @@
     if (name === 'start') {
       buildTestHub();
       startMenuBackdrop();
+      if (tacticalBoard) tacticalBoard.refreshSavedBadge();
     } else {
       stopMenuBackdrop();
     }
@@ -511,16 +519,22 @@
       </div>
     `;
 
-    // Load into pitch engine
+    // Load into pitch engine and run living pre-freeze intro cinematic!
     engine.loadScenario(sc);
-
-    // Prepare controls
     dom.panelFeedback.classList.add('hidden');
+    playSceneIntro(sc);
+  }
+
+  function unlockControlsForScene(sc) {
+    state.isAnimating = false;
+    dom.btnSkipIntro.classList.add('hidden');
+    dom.btnRewatchIntro.disabled = false;
+
     if (sc.mode === 'choice') {
       dom.panelDrag.classList.add('hidden');
       dom.panelChoices.classList.remove('hidden');
-      setBanner('Pasá el cursor sobre una opción para ver la jugada, hacé clic para ejecutarla');
       renderChoiceButtons(sc);
+      setBanner('⏸ ¡Tu turno! Pasá el cursor sobre una opción y hacé clic para ejecutarla');
     } else if (sc.mode === 'drag') {
       dom.panelChoices.classList.add('hidden');
       dom.panelDrag.classList.remove('hidden');
@@ -529,7 +543,7 @@
       dom.dragInstructionTitle.textContent = 'Arrastrá la pelota en la cancha para pasarla';
       dom.dragInstructionSub.textContent = sc.dragHint || 'Elegí Raso/Pared o Elevado/Volea y arrastrá hacia el destino.';
       dom.dragLiveReadout.textContent = 'Listo para pasar';
-      setBanner('⚽ Agarrá y arrastrá la pelota (alterná Raso/Pared o Elevado/Volea abajo)', 'pitch-banner--drag');
+      setBanner('⏸ ¡Tu turno! Agarrá y arrastrá la pelota (Raso/Pared o Elevado/Volea)', 'pitch-banner--drag');
     } else if (sc.mode === 'position') {
       dom.panelChoices.classList.add('hidden');
       dom.panelDrag.classList.remove('hidden');
@@ -538,8 +552,32 @@
       dom.dragInstructionTitle.textContent = 'Mové a tu jugador en la cancha';
       dom.dragInstructionSub.textContent = sc.positionHint || 'Arrastrá o tocá en la cancha el lugar donde te querés parar.';
       dom.dragLiveReadout.textContent = 'Listo para posicionarte';
-      setBanner('🏃 Arrastrá o tocá en la cancha donde querés ubicar a tu jugador', 'pitch-banner--drag');
+      setBanner('⏸ ¡Tu turno! Arrastrá o tocá en la cancha donde querés ubicar a tu jugador', 'pitch-banner--drag');
     }
+  }
+
+  function playSceneIntro(sc) {
+    state.isAnimating = true;
+    dom.panelFeedback.classList.add('hidden');
+    dom.btnRewatchIntro.disabled = true;
+    dom.btnSkipIntro.classList.remove('hidden');
+
+    if (sc.mode === 'choice') {
+      dom.panelDrag.classList.add('hidden');
+      dom.panelChoices.classList.remove('hidden');
+      renderChoiceButtons(sc);
+      dom.panelChoices.querySelectorAll('.choice-btn').forEach((b) => {
+        b.disabled = true;
+      });
+    } else {
+      dom.panelChoices.classList.add('hidden');
+      dom.panelDrag.classList.add('hidden');
+    }
+
+    setBanner('🎬 Reproduciendo jugada previa...');
+    engine.playIntroCinematic(() => {
+      unlockControlsForScene(sc);
+    });
   }
 
   function setPassTypeUI(type) {
@@ -644,10 +682,13 @@
     state.isAnimating = true;
     state.lastOutcome = { outcome, isExploreMode };
     dom.panelFeedback.classList.add('hidden');
+    dom.btnSkipIntro.classList.add('hidden');
+    dom.btnRewatchIntro.disabled = true;
     setBanner('▶ Reproduciendo jugada en cancha...');
 
     engine.playAnimation(outcome.animation, () => {
       state.isAnimating = false;
+      dom.btnRewatchIntro.disabled = false;
       setBanner('');
       if (sc.postDiagram) {
         engine.hideGoalOverlay();
@@ -943,6 +984,15 @@
       onPositionDrop: handlePositionDrop
     });
 
+    tacticalBoard = new window.RematchTacticalBoard({
+      onBackHome: () => showScreen('start'),
+      onSavedCountChange: (count) => {
+        if (!dom.startBoardCount) return;
+        dom.startBoardCount.textContent = String(count);
+        dom.startBoardCount.classList.toggle('hidden', count <= 0);
+      }
+    });
+
     buildTestHub();
     buildRosterSelector();
     startMenuBackdrop();
@@ -955,6 +1005,23 @@
       sound.playWhistle();
       state.results = {};
       loadScene(0);
+    });
+
+    dom.btnOpenBoard.addEventListener('click', () => {
+      sound.playClick();
+      showScreen('board');
+    });
+
+    dom.btnRewatchIntro.addEventListener('click', () => {
+      if (state.isAnimating) return;
+      sound.playClick();
+      const sc = getScenarios()[state.currentIndex];
+      if (sc) playSceneIntro(sc);
+    });
+
+    dom.btnSkipIntro.addEventListener('click', () => {
+      sound.playClick();
+      engine.skipIntro();
     });
 
     dom.btnOpenPicker.addEventListener('click', () => {
@@ -1037,11 +1104,40 @@
 
     // Keyboard shortcuts
     window.addEventListener('keydown', (e) => {
+      // Tactical board shortcuts (when not typing in inputs)
+      if (dom.screenBoard.classList.contains('screen--active')) {
+        const tag = (e.target && e.target.tagName) || '';
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          if (tacticalBoard && !tacticalBoard.isPlaying) tacticalBoard.goToSlide(tacticalBoard.activeSlideIdx + 1, true);
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          if (tacticalBoard && !tacticalBoard.isPlaying) tacticalBoard.goToSlide(tacticalBoard.activeSlideIdx - 1, true);
+        } else if (e.key === ' ') {
+          e.preventDefault();
+          if (tacticalBoard) {
+            if (tacticalBoard.isPlaying) tacticalBoard.stopPlayback();
+            else tacticalBoard.startPlayback();
+          }
+        }
+        return;
+      }
+
       if (!dom.screenGame.classList.contains('screen--active')) return;
       if (!dom.modalPicker.classList.contains('hidden')) {
         if (e.key === 'Escape') closePickerModal();
         return;
       }
+
+      if (engine && engine.introPlaying) {
+        if (e.key === ' ' || e.key === 'Escape' || e.key === 'Enter') {
+          e.preventDefault();
+          engine.skipIntro();
+        }
+        return;
+      }
+
       if (state.isAnimating) return;
 
       const sc = getScenarios()[state.currentIndex];
@@ -1062,8 +1158,12 @@
       }
     });
 
-    // Optional deep-link (?test=ataque&scene=1 or ?scene=1)
+    // Optional deep-link (?mode=pizarra or ?test=ataque&scene=1 or ?scene=1)
     const params = new URLSearchParams(window.location.search);
+    if (params.get('mode') === 'pizarra') {
+      showScreen('board');
+      return;
+    }
     const testParam = params.get('test');
     if (testParam && TEST_CATALOG.some((t) => t.id === testParam)) {
       state.activeTestId = testParam;

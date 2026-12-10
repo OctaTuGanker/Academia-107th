@@ -53,6 +53,36 @@
         { id: 'bl_isagi', name: 'BL_Isagi', avatar: 'bluelock', team: 'enemy', x: 665, y: 340 }
       ],
       ball: { x: 332, y: 162 },
+      intro: {
+        duration: 1.85,
+        tracks: {
+          ball: [
+            { t: 0, x: 132, y: 300, z: 0 },
+            { t: 0.35, x: 132, y: 300, z: 0 },
+            { t: 1.45, x: 332, y: 162, z: 0.2 },
+            { t: 1.85, x: 332, y: 162, z: 0 }
+          ],
+          octa: [
+            { t: 0, x: 225, y: 195 },
+            { t: 1.85, x: 310, y: 155 }
+          ],
+          franchuta: [
+            { t: 0, x: 480, y: 455 },
+            { t: 1.85, x: 640, y: 495 }
+          ],
+          elnene: [
+            { t: 0, x: 495, y: 210 },
+            { t: 1.85, x: 405, y: 175 }
+          ],
+          neo: [
+            { t: 0, x: 645, y: 290 },
+            { t: 1.85, x: 725, y: 295 }
+          ]
+        },
+        events: [
+          { t: 0.36, type: 'kick', x: 132, y: 300 }
+        ]
+      },
       zones: [],
       guides: [],
       options: [
@@ -1097,6 +1127,34 @@
         { id: 'nxzf', name: 'Nxzf', avatar: 'nxzf', team: 'enemy', x: 455, y: 265 }
       ],
       ball: { x: 868, y: 414 },
+      intro: {
+        duration: 1.7,
+        tracks: {
+          franchuta: [
+            { t: 0, x: 735, y: 495 },
+            { t: 1.7, x: 858, y: 428 }
+          ],
+          ball: [
+            { t: 0, x: 750, y: 486, z: 0 },
+            { t: 1.7, x: 868, y: 414, z: 0 }
+          ],
+          maquina: [
+            { t: 0, x: 902, y: 312 },
+            { t: 1.7, x: 888, y: 365 }
+          ],
+          octa: [
+            { t: 0, x: 615, y: 318 },
+            { t: 1.7, x: 742, y: 315 }
+          ],
+          cacatua: [
+            { t: 0, x: 715, y: 210 },
+            { t: 1.7, x: 830, y: 218 }
+          ]
+        },
+        events: [
+          { t: 0.55, type: 'dribble', x: 795, y: 456 }
+        ]
+      },
       zones: [],
       guides: [],
       options: [
@@ -1871,6 +1929,33 @@
         { id: 'verdura', name: 'VerduraGamer', avatar: 'verdura', team: 'enemy', x: 650, y: 170 }
       ],
       ball: { x: 268, y: 290 },
+      intro: {
+        duration: 1.9,
+        tracks: {
+          maquina: [
+            { t: 0, x: 705, y: 365 },
+            { t: 0.5, x: 675, y: 355 },
+            { t: 1.9, x: 675, y: 355 }
+          ],
+          ball: [
+            { t: 0, x: 685, y: 360, z: 0 },
+            { t: 0.35, x: 665, y: 352, z: 0 },
+            { t: 1.15, x: 465, y: 315, z: 1.05 },
+            { t: 1.9, x: 268, y: 290, z: 0.25 }
+          ],
+          bl_rin: [
+            { t: 0, x: 545, y: 265 },
+            { t: 1.9, x: 415, y: 270 }
+          ],
+          octa: [
+            { t: 0, x: 112, y: 310 },
+            { t: 1.9, x: 138, y: 310 }
+          ]
+        },
+        events: [
+          { t: 0.36, type: 'shot', x: 665, y: 352 }
+        ]
+      },
       zones: [],
       guides: [],
       options: [

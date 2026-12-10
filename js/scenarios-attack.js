@@ -474,6 +474,32 @@
         { id: 'elnene', name: 'ElNene', avatar: 'elnene', team: 'enemy', x: 705, y: 405 }
       ],
       ball: { x: 374, y: 310 },
+      intro: {
+        // Real Rematch automatic kickoff: nobody moves until Octa automatically passes back to Zoto!
+        duration: 1.35,
+        tracks: {
+          ball: [
+            { t: 0, x: 500, y: 310, z: 0 },
+            { t: 0.45, x: 500, y: 310, z: 0 },
+            { t: 1.25, x: 374, y: 310, z: 0 },
+            { t: 1.35, x: 374, y: 310, z: 0 }
+          ],
+          nova: [{ t: 0, x: 112, y: 310 }, { t: 1.35, x: 112, y: 310 }],
+          zoto: [{ t: 0, x: 355, y: 310 }, { t: 1.35, x: 355, y: 310 }],
+          octa: [{ t: 0, x: 500, y: 310 }, { t: 1.35, x: 500, y: 310 }],
+          cacatua: [{ t: 0, x: 550, y: 505 }, { t: 1.35, x: 550, y: 505 }],
+          franchuta: [{ t: 0, x: 565, y: 118 }, { t: 1.35, x: 565, y: 118 }],
+          bad_gk: [{ t: 0, x: 892, y: 310 }, { t: 1.35, x: 892, y: 310 }],
+          nxzf: [{ t: 0, x: 562, y: 278 }, { t: 1.35, x: 562, y: 278 }],
+          bl_isagi: [{ t: 0, x: 565, y: 348 }, { t: 1.35, x: 565, y: 348 }],
+          nanzissmo: [{ t: 0, x: 705, y: 215 }, { t: 1.35, x: 705, y: 215 }],
+          elnene: [{ t: 0, x: 705, y: 405 }, { t: 1.35, x: 705, y: 405 }]
+        },
+        events: [
+          { t: 0.12, type: 'whistle' },
+          { t: 0.45, type: 'kick', x: 500, y: 310 }
+        ]
+      },
       zones: [],
       guides: [],
       evaluateDrop(drop) {
@@ -1035,6 +1061,40 @@
         { id: 'nanzissmo', name: 'Nanzissmo', avatar: 'nanzissmo', team: 'enemy', x: 525, y: 355 }
       ],
       ball: { x: 152, y: 310 },
+      intro: {
+        duration: 1.8,
+        tracks: {
+          nxzf: [
+            { t: 0, x: 365, y: 280 },
+            { t: 0.65, x: 310, y: 295 },
+            { t: 1.8, x: 310, y: 295 }
+          ],
+          ball: [
+            { t: 0, x: 350, y: 285, z: 0 },
+            { t: 0.62, x: 296, y: 296, z: 0 },
+            { t: 1.25, x: 148, y: 308, z: 0.15 },
+            { t: 1.8, x: 152, y: 310, z: 0 }
+          ],
+          octa: [
+            { t: 0, x: 112, y: 332 },
+            { t: 1.25, x: 130, y: 310 },
+            { t: 1.8, x: 130, y: 310 }
+          ],
+          neo: [
+            { t: 0, x: 475, y: 470 },
+            { t: 1.8, x: 620, y: 495 }
+          ],
+          franchuta: [
+            { t: 0, x: 495, y: 155 },
+            { t: 1.8, x: 645, y: 125 }
+          ]
+        },
+        events: [
+          { t: 0.62, type: 'shot', x: 296, y: 296 },
+          { t: 1.25, type: 'block', x: 148, y: 308 },
+          { t: 1.3, type: 'bubble', actorId: 'octa', text: '¡Atajadón! 🧤', duration: 0.9 }
+        ]
+      },
       zones: [],
       guides: [],
       evaluateDrop(drop) {

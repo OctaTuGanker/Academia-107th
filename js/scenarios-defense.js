@@ -47,6 +47,36 @@
         { id: 'verdura', name: 'VerduraGamer', avatar: 'verdura', team: 'enemy', x: 755, y: 365 }
       ],
       ball: { x: 534, y: 118 },
+      intro: {
+        duration: 1.9,
+        tracks: {
+          ball: [
+            { t: 0, x: 632, y: 258, z: 0 },
+            { t: 0.35, x: 632, y: 258, z: 0 },
+            { t: 1.25, x: 534, y: 118, z: 0 },
+            { t: 1.9, x: 534, y: 118, z: 0 }
+          ],
+          neo: [
+            { t: 0, x: 450, y: 215 },
+            { t: 1.9, x: 520, y: 145 }
+          ],
+          cacatua: [
+            { t: 0, x: 510, y: 295 },
+            { t: 1.9, x: 565, y: 175 }
+          ],
+          bl_isagi: [
+            { t: 0, x: 540, y: 425 },
+            { t: 1.9, x: 395, y: 455 }
+          ],
+          zoto: [
+            { t: 0, x: 490, y: 260 },
+            { t: 1.9, x: 465, y: 235 }
+          ]
+        },
+        events: [
+          { t: 0.36, type: 'kick', x: 632, y: 258 }
+        ]
+      },
       zones: [],
       guides: [],
       evaluatePosition(pos) {
@@ -207,6 +237,30 @@
         { id: 'elnene', name: 'ElNene', avatar: 'elnene', team: 'enemy', x: 675, y: 405 }
       ],
       ball: { x: 598, y: 162 },
+      intro: {
+        duration: 1.85,
+        tracks: {
+          octa: [
+            { t: 0, x: 450, y: 245 },
+            { t: 1.85, x: 640, y: 175 }
+          ],
+          verdura: [
+            { t: 0, x: 685, y: 148 },
+            { t: 1.85, x: 610, y: 155 }
+          ],
+          ball: [
+            { t: 0, x: 672, y: 152, z: 0 },
+            { t: 1.85, x: 598, y: 162, z: 0 }
+          ],
+          nxzf: [
+            { t: 0, x: 470, y: 325 },
+            { t: 1.85, x: 375, y: 315 }
+          ]
+        },
+        events: [
+          { t: 0.75, type: 'dribble', x: 638, y: 158 }
+        ]
+      },
       zones: [],
       guides: [],
       evaluatePosition(pos) {
@@ -334,6 +388,26 @@
         { id: 'verdura', name: 'VerduraGamer', avatar: 'verdura', team: 'enemy', x: 660, y: 300 }
       ],
       ball: { x: 300, y: 222 },
+      intro: {
+        duration: 1.75,
+        tracks: {
+          nxzf: [
+            { t: 0, x: 475, y: 185 },
+            { t: 1.75, x: 315, y: 215 }
+          ],
+          ball: [
+            { t: 0, x: 458, y: 190, z: 0 },
+            { t: 1.75, x: 300, y: 222, z: 0 }
+          ],
+          bl_rin: [
+            { t: 0, x: 495, y: 425 },
+            { t: 1.75, x: 325, y: 405 }
+          ]
+        },
+        events: [
+          { t: 0.6, type: 'dribble', x: 400, y: 204 }
+        ]
+      },
       zones: [],
       guides: [],
       evaluatePosition(pos) {
@@ -866,6 +940,32 @@
         { id: 'verdura', name: 'VerduraGamer', avatar: 'verdura', team: 'enemy', x: 515, y: 265 }
       ],
       ball: { x: 225, y: 245 },
+      intro: {
+        duration: 1.75,
+        tracks: {
+          maquina: [
+            { t: 0, x: 330, y: 112 },
+            { t: 0.75, x: 245, y: 120 },
+            { t: 1.75, x: 245, y: 120 }
+          ],
+          ball: [
+            { t: 0, x: 316, y: 118, z: 0 },
+            { t: 0.72, x: 238, y: 126, z: 0 },
+            { t: 1.75, x: 225, y: 245, z: 1.0 }
+          ],
+          bl_bachira: [
+            { t: 0, x: 315, y: 420 },
+            { t: 1.75, x: 215, y: 395 }
+          ],
+          franchuta: [
+            { t: 0, x: 275, y: 365 },
+            { t: 1.75, x: 195, y: 355 }
+          ]
+        },
+        events: [
+          { t: 0.72, type: 'kick', x: 238, y: 126 }
+        ]
+      },
       zones: [],
       guides: [],
       options: [

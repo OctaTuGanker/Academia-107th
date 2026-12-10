@@ -101,18 +101,26 @@
       case 'zoto':
         return `
           <rect x="-22" y="-22" width="44" height="44" fill="#0f172a"/>
-          <!-- Shoulders -->
+          <!-- Standard blue shoulders (no special outfit) -->
           <path d="M-14,21 C-13,12 -7,10 0,10 C7,10 13,12 14,21 Z" fill="#0284c7"/>
           <!-- Face -->
-          <circle cx="0" cy="2" r="9.2" fill="#f5cda8"/>
-          <!-- Energetic spiky brown hair -->
-          <path d="M-10,-2 L-11,-9 L-6,-7 L-4,-14 L1,-9 L5,-14.5 L8,-8 L12,-10 L10,-1 Z" fill="#451a03"/>
-          <!-- Cyan headband -->
-          <rect x="-9.6" y="-4.5" width="19.2" height="3.2" rx="1.4" fill="#38bdf8"/>
-          <!-- Cheerful eyes & big smile -->
-          <circle cx="-3.5" cy="1.8" r="1.45" fill="#0f172a"/>
-          <circle cx="3.5" cy="1.8" r="1.45" fill="#0f172a"/>
-          <path d="M-4,5.6 Q0,9.2 4,5.6 Z" fill="#fff" stroke="#7c2d12" stroke-width="0.8"/>
+          <ellipse cx="0" cy="1.5" rx="9" ry="9.8" fill="#6b3e26"/>
+          <!-- Signature vibrant pink hair (short swept-back style) -->
+          <path d="M-9.5,-2 C-10,-11 -5,-15 0,-15 C5,-15 10,-11 9.5,-2 C7.2,-6.2 3.8,-7.8 0,-7.8 C-3.8,-7.8 -7.2,-6.2 -9.5,-2 Z" fill="#ec4899"/>
+          <path d="M-5.5,-12.5 Q0,-15.5 5.5,-12.5" fill="none" stroke="#f9a8d4" stroke-width="2" stroke-linecap="round"/>
+          <path d="M-7,-9.5 Q0,-12 7,-9.5" fill="none" stroke="#f472b6" stroke-width="1.5" stroke-linecap="round"/>
+          <!-- White eyebrows -->
+          <path d="M-6,-2.2 Q-3.4,-3.6 -1.2,-2.2" fill="none" stroke="#f8fafc" stroke-width="1.7" stroke-linecap="round"/>
+          <path d="M1.2,-2.2 Q3.4,-3.6 6,-2.2" fill="none" stroke="#f8fafc" stroke-width="1.7" stroke-linecap="round"/>
+          <!-- Eyes -->
+          <circle cx="-3.5" cy="0.3" r="1.4" fill="#0f172a"/>
+          <circle cx="3.5" cy="0.3" r="1.4" fill="#0f172a"/>
+          <circle cx="-3.1" cy="-0.1" r="0.45" fill="#93c5fd"/>
+          <circle cx="3.9" cy="-0.1" r="0.45" fill="#93c5fd"/>
+          <!-- White beard & mustache (Zoto Rematch signature look) -->
+          <path d="M-8.2,3.5 C-7.5,9.4 -4,11.6 0,11.6 C4,11.6 7.5,9.4 8.2,3.5 C6.5,6.4 3.6,7.6 0,7.6 C-3.6,7.6 -6.5,6.4 -8.2,3.5 Z" fill="#e2e8f0"/>
+          <path d="M-4,4.8 Q0,3.2 4,4.8" fill="none" stroke="#f8fafc" stroke-width="1.7" stroke-linecap="round"/>
+          <path d="M-2.2,6.6 Q0,7.4 2.2,6.6" fill="none" stroke="#475569" stroke-width="1" stroke-linecap="round"/>
         `;
 
       case 'lux':
