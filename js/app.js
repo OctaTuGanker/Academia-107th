@@ -207,22 +207,88 @@
     'assets/bg/photo_43.png'
   ];
   const TRANSPARENT_PHOTOS = new Set(['assets/bg/photo_22.png']);
+  const readyBgPhotos = [];
+  const bgImageCache = new Map();
+  let bgPreloadStarted = false;
   let bgSpawnTimer = null;
-  let lastBgIndices = [];
+  let lastBgSrcs = [];
 
-  function pickRandomPhoto() {
-    const candidates = BG_PHOTOS.map((_, i) => i).filter((i) => !lastBgIndices.includes(i));
-    const idx = candidates[Math.floor(Math.random() * candidates.length)] || 0;
-    lastBgIndices.push(idx);
-    if (lastBgIndices.length > 20) lastBgIndices.shift();
-    return BG_PHOTOS[idx];
+  function preloadSingleBgPhoto(src) {
+    if (bgImageCache.has(src)) return;
+    const pre = new Image();
+    pre.decoding = 'async';
+    bgImageCache.set(src, pre);
+
+    const markReady = () => {
+      if (pre.naturalWidth > 0 && !readyBgPhotos.includes(src)) {
+        readyBgPhotos.push(src);
+        // If we are on the start screen and barely anything is floating yet, spawn right away
+        if (dom.screenStart && dom.screenStart.classList.contains('screen--active') && dom.menuBgStage && dom.menuBgStage.children.length < 4) {
+          spawnBgPhoto(src);
+        }
+      }
+    };
+
+    pre.onload = () => {
+      if (typeof pre.decode === 'function') {
+        pre.decode().then(markReady).catch(markReady);
+      } else {
+        markReady();
+      }
+    };
+    pre.onerror = () => {
+      // Never add broken/unreachable images to the pool
+      bgImageCache.delete(src);
+    };
+    pre.src = src;
   }
 
-  function spawnBgPhoto() {
-    if (!dom.menuBgStage) return;
+  function startBgPreload() {
+    if (bgPreloadStarted) return;
+    bgPreloadStarted = true;
+    // Shuffle non-GIFs first so lightweight images appear in <200ms, then load GIFs in background
+    const light = BG_PHOTOS.filter((s) => !s.endsWith('.gif'));
+    const heavy = BG_PHOTOS.filter((s) => s.endsWith('.gif'));
+    for (let i = light.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = light[i];
+      light[i] = light[j];
+      light[j] = tmp;
+    }
+    const queue = light.concat(heavy);
+    // Load in staggered batches so we don't saturate bandwidth on mobile
+    let cursor = 0;
+    const pump = () => {
+      const batchEnd = Math.min(queue.length, cursor + 4);
+      for (; cursor < batchEnd; cursor++) {
+        preloadSingleBgPhoto(queue[cursor]);
+      }
+      if (cursor < queue.length) {
+        setTimeout(pump, 350);
+      }
+    };
+    pump();
+  }
+
+  function pickRandomReadyPhoto() {
+    if (readyBgPhotos.length === 0) return null;
+    const maxHistory = Math.min(20, Math.max(1, readyBgPhotos.length - 1));
+    const recent = lastBgSrcs.slice(-maxHistory);
+    const candidates = readyBgPhotos.filter((s) => !recent.includes(s));
+    const pool = candidates.length > 0 ? candidates : readyBgPhotos;
+    const chosen = pool[Math.floor(Math.random() * pool.length)];
+    lastBgSrcs.push(chosen);
+    if (lastBgSrcs.length > 24) lastBgSrcs.shift();
+    return chosen;
+  }
+
+  function mountBgPhoto(src) {
+    if (!dom.menuBgStage || !dom.screenStart.classList.contains('screen--active')) return;
     if (dom.menuBgStage.children.length >= 10) return;
 
-    const src = pickRandomPhoto();
+    const cached = bgImageCache.get(src);
+    if (!cached || !cached.complete || cached.naturalWidth === 0) return;
+
     const wrap = document.createElement('div');
     const modes = ['drift-right', 'drift-left', 'dissolve', 'dissolve'];
     const mode = modes[Math.floor(Math.random() * modes.length)];
@@ -243,7 +309,6 @@
     wrap.style.setProperty('--scale-end', (1.05 + Math.random() * 0.14).toFixed(2));
 
     if (mode === 'dissolve') {
-      // Favor left/right flanks so photos are clearly visible around the menu
       const onLeft = Math.random() < 0.5;
       const leftPct = onLeft ? 2 + Math.random() * 18 : 74 + Math.random() * 18;
       const topPct = 6 + Math.random() * 72;
@@ -260,22 +325,34 @@
     const img = document.createElement('img');
     img.src = src;
     img.alt = '';
-    img.loading = 'eager';
+    img.onerror = () => wrap.remove();
     wrap.appendChild(img);
 
     wrap.addEventListener('animationend', () => wrap.remove());
     dom.menuBgStage.appendChild(wrap);
   }
 
+  function spawnBgPhoto(forcedSrc) {
+    if (!dom.menuBgStage) return;
+    if (dom.menuBgStage.children.length >= 10) return;
+
+    const src = forcedSrc || pickRandomReadyPhoto();
+    if (!src) return;
+    mountBgPhoto(src);
+  }
+
   function startMenuBackdrop() {
     if (!dom.menuBgStage) return;
+    startBgPreload();
     if (bgSpawnTimer) return;
-    // Seed a few immediate staggered photos
-    [100, 650, 1250, 1950].forEach((ms) => {
-      setTimeout(() => {
-        if (dom.screenStart.classList.contains('screen--active')) spawnBgPhoto();
-      }, ms);
-    });
+    // If some photos are already preloaded (returning from a test), seed them immediately
+    if (readyBgPhotos.length > 0) {
+      [80, 550, 1100, 1700].forEach((ms) => {
+        setTimeout(() => {
+          if (dom.screenStart.classList.contains('screen--active')) spawnBgPhoto();
+        }, ms);
+      });
+    }
     bgSpawnTimer = setInterval(() => {
       if (dom.screenStart.classList.contains('screen--active')) {
         spawnBgPhoto();
